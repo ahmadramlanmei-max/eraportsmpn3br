@@ -581,6 +581,23 @@
       filter: { ta: '', sm: '' } 
     };
 
+    // Samakan format NISN di seluruh aplikasi: teks 10 digit, termasuk nol awal.
+    function normalisasiNISN(value) {
+      const digit = String(value == null ? '' : value).replace(/\D/g, '');
+      if (!digit) return '';
+      return digit.length <= 10 ? digit.padStart(10, '0') : digit;
+    }
+
+    function normalisasiSemuaNISN(data) {
+      const daftar = ['siswa', 'kehadiran', 'nilaiIntra', 'nilaiKoko', 'nilaiEkstra', 'catatanWali'];
+      daftar.forEach(nama => {
+        (data[nama] || []).forEach(item => {
+          if (item && item.NISN !== undefined) item.NISN = normalisasiNISN(item.NISN);
+        });
+      });
+      return data;
+    }
+
     function escapeHtml(text) {
         return String(text || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
     }
@@ -815,7 +832,7 @@
       google.script.run.withSuccessHandler(res => {
         showLoading(false);
         if (res.success) { 
-            state.db = res.data; 
+            state.db = normalisasiSemuaNISN(res.data || {}); 
             
             let taAwal = (state.db.pengaturan && state.db.pengaturan.Tahun_Ajaran) ? state.db.pengaturan.Tahun_Ajaran : new Date().getFullYear() + '/' + (new Date().getFullYear()+1);
             let smAwal = (state.db.pengaturan && state.db.pengaturan.Semester) ? state.db.pengaturan.Semester : 'Ganjil';
@@ -1127,10 +1144,11 @@
 
       if (nisn) {
         document.getElementById('modal-siswa-title').innerText = "Edit Data Siswa"; 
-        const siswa = state.db.siswa.find(s => s.NISN == nisn);
+        const kunciNISN = normalisasiNISN(nisn);
+        const siswa = state.db.siswa.find(s => normalisasiNISN(s.NISN) === kunciNISN);
         if(siswa) { 
-          document.getElementById('input-nisn').value = siswa.NISN; 
-          document.getElementById('input-nisn').dataset.nisnLama = siswa.NISN;
+          document.getElementById('input-nisn').value = normalisasiNISN(siswa.NISN); 
+          document.getElementById('input-nisn').dataset.nisnLama = normalisasiNISN(siswa.NISN);
           document.getElementById('input-nisn').readOnly = false; 
           document.getElementById('input-nisn').classList.remove('bg-slate-100', 'text-slate-500', 'cursor-not-allowed');
           document.getElementById('input-nis').value = siswa.NIS || ''; 
@@ -1167,9 +1185,18 @@
     
     function submitSiswa(e) {
       e.preventDefault(); 
+      const inputNisn = document.getElementById('input-nisn');
+      const nisnBaru = normalisasiNISN(inputNisn.value);
+      const nisnLama = normalisasiNISN(inputNisn.dataset.nisnLama || '');
+      if (nisnBaru.length !== 10) {
+        showToast('NISN harus terdiri dari 10 angka.', true);
+        inputNisn.focus();
+        return;
+      }
+      inputNisn.value = nisnBaru;
       const payload = { 
-        NISN: document.getElementById('input-nisn').value, 
-        NISN_LAMA: document.getElementById('input-nisn').dataset.nisnLama || '',
+        NISN: nisnBaru, 
+        NISN_LAMA: nisnLama,
         NIS: document.getElementById('input-nis').value, 
         Nama_Lengkap: document.getElementById('input-nama').value, 
         Jenis_Kelamin: document.getElementById('input-jk').value, 
@@ -1197,7 +1224,7 @@
     function renderKehadiran(container) {
       const rows = state.db.siswa.map((s, i) => {
         const dataLama = (state.db.kehadiran || []).filter(k =>
-          String(k.NISN).trim() === String(s.NISN).trim() &&
+          normalisasiNISN(k.NISN) === normalisasiNISN(s.NISN) &&
           (String(k.Tahun_Ajaran || '').trim() === String(state.filter.ta || '').trim() || !k.Tahun_Ajaran) &&
           (String(k.Semester || '').trim() === String(state.filter.sm || '').trim() || !k.Semester)
         );
@@ -1432,7 +1459,7 @@
         document.querySelectorAll('#tbl-nilai-intra tr[data-nisn]').forEach(tr => {
             const nisn = tr.getAttribute('data-nisn');
             const dataNilai = state.db.nilaiIntra.find(n => 
-              n.NISN == nisn && 
+              normalisasiNISN(n.NISN) === normalisasiNISN(nisn) && 
               n.Mata_Pelajaran == mapelValue && 
               (n.Tahun_Ajaran == state.filter.ta || !n.Tahun_Ajaran) && 
               (n.Semester == state.filter.sm || !n.Semester)
@@ -2214,7 +2241,7 @@
     function renderCatatan(container) {
       let isGenap = (String(state.filter.sm || '').trim().toLowerCase() === 'genap');
       let rows = state.db.siswa.map((s, i) => {
-        let rec = (state.db.catatanWali||[]).find(x => x.NISN == s.NISN && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester)) || {Catatan:'', Kenaikan_Kelas:''};
+        let rec = (state.db.catatanWali||[]).find(x => normalisasiNISN(x.NISN) === normalisasiNISN(s.NISN) && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester)) || {Catatan:'', Kenaikan_Kelas:''};
         return `
           <tr class="border-b border-slate-100 hover:bg-slate-50 transition-colors" data-nisn="${s.NISN}">
             <td class="py-4 px-4 text-center font-bold text-slate-500">${i + 1}</td>
@@ -2548,7 +2575,7 @@
 
     function getNilaiIntraLeger(nisn, idKelas) {
       const raw = (state.db.nilaiIntra || []).filter(n =>
-        String(n.NISN || '').trim() === String(nisn || '').trim() &&
+        normalisasiNISN(n.NISN) === normalisasiNISN(nisn) &&
         (n.Tahun_Ajaran == state.filter.ta || !n.Tahun_Ajaran) &&
         (n.Semester == state.filter.sm || !n.Semester) &&
         (!n.ID_Kelas || String(n.ID_Kelas).trim() === String(idKelas || '').trim())
@@ -2636,7 +2663,7 @@
     }
 
     function cetakLegerSiswa(nisn) {
-      const s = (state.db.siswa || []).find(x => String(x.NISN) === String(nisn));
+      const s = (state.db.siswa || []).find(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn));
       if (!s) return showToast('Data siswa tidak ditemukan.', true);
 
       const kls = (state.db.kelas || []).find(x => String(x.ID_Kelas) === String(s.ID_Kelas)) || {};
@@ -2799,7 +2826,7 @@
     }
 
     function cetakSampul(nisn) {
-      const s = state.db.siswa.find(x => x.NISN == nisn), p = state.db.pengaturan || {};
+      const s = state.db.siswa.find(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn)), p = state.db.pengaturan || {};
       const nipKepsek = p.NIP_Kepsek && p.NIP_Kepsek !== '-' ? `NIP. ${p.NIP_Kepsek}` : '';
       
       let rawTgl = String(p.Tanggal_Raport || p['Tanggal Raport'] || p.Tanggal_Rapor || '');
@@ -2879,7 +2906,7 @@
     }
 
     function cetakRaport(nisn) {
-      const s = state.db.siswa.find(x => x.NISN == nisn), kls = state.db.kelas.find(x => x.ID_Kelas == s.ID_Kelas) || {}, p = state.db.pengaturan || {};
+      const s = state.db.siswa.find(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn)), kls = state.db.kelas.find(x => x.ID_Kelas == s.ID_Kelas) || {}, p = state.db.pengaturan || {};
       
       let wkUsername = kls.Wali_Kelas_Username || '';
       let userData = (state.db.users || []).find(u => u.Username === wkUsername);
@@ -2898,7 +2925,7 @@
       // Ambil nilai hanya untuk siswa yang sedang dicetak dan kelasnya.
       // Jika data nilai lama tidak memiliki ID_Kelas, tetap gunakan NISN agar kompatibel.
       const nIntraRaw = (state.db.nilaiIntra || []).filter(x =>
-        String(x.NISN).trim() === String(nisn).trim() &&
+        normalisasiNISN(x.NISN) === normalisasiNISN(nisn) &&
         (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) &&
         (x.Semester == state.filter.sm || !x.Semester) &&
         (!x.ID_Kelas || String(x.ID_Kelas).trim() === String(s.ID_Kelas).trim())
@@ -2932,10 +2959,10 @@
       }).filter(Boolean).concat(
         nIntraRaw.filter(n => !urutanMapel.some(m => mapelSama(m, n.Mata_Pelajaran)))
       ).sort((a, b) => indexMapel(a.Mata_Pelajaran) - indexMapel(b.Mata_Pelajaran));
-      const nKoko = (state.db.nilaiKoko || []).filter(x => x.NISN == nisn && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
-      const nEkstra = (state.db.nilaiEkstra || []).filter(x => x.NISN == nisn && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
-      const catatan = (state.db.catatanWali || []).find(x => x.NISN == nisn && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester)) || {Catatan:'', Kenaikan_Kelas:''};
-      const kHadir = (state.db.kehadiran || []).filter(x => x.NISN == nisn && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
+      const nKoko = (state.db.nilaiKoko || []).filter(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn) && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
+      const nEkstra = (state.db.nilaiEkstra || []).filter(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn) && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
+      const catatan = (state.db.catatanWali || []).find(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn) && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester)) || {Catatan:'', Kenaikan_Kelas:''};
+      const kHadir = (state.db.kehadiran || []).filter(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn) && (x.Tahun_Ajaran == state.filter.ta || !x.Tahun_Ajaran) && (x.Semester == state.filter.sm || !x.Semester));
       
       let sakit=0, izin=0, alpa=0;
       kHadir.forEach(k => {
