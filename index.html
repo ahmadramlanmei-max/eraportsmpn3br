@@ -299,9 +299,18 @@
         border: 1px solid #000 !important;
       }
 
-      /* Tanda tangan Kepala Sekolah sedikit digeser ke kanan agar tidak mepet tepi kertas */
+      /* Posisi tanda tangan pada leger: kedua pihak digeser ke kanan
+         dengan jarak terpisah agar tidak saling bertabrakan. */
       #print-area.leger-print .kepala-signature {
-        padding-left: 120mm !important;
+        position: relative !important;
+        left: 55mm !important;
+        padding-left: 0 !important;
+      }
+
+      #print-area.leger-print .wali-signature {
+        position: relative !important;
+        left: 20mm !important;
+        padding-left: 0 !important;
       }
     }
     
@@ -2725,7 +2734,7 @@
           <table class="leger-signature" style="width:100%; border:none; margin-top:14px; font-size:8pt;">
             <tr>
               <td class="kepala-signature" style="width:50%; text-align:left; vertical-align:top;">Mengetahui,<br>Kepala Sekolah,<br><br><br><br><b><u>${p.Kepala_Sekolah || '........................................'}</u></b><br>${p.NIP_Kepsek && p.NIP_Kepsek !== '-' ? `NIP. ${p.NIP_Kepsek}` : ''}</td>
-              <td style="width:50%; text-align:left; vertical-align:top;">${tgl}<br>Wali Kelas,<br><br><br><br><b><u>${wali.nama}</u></b><br>${wali.nip}</td>
+              <td class="wali-signature" style="width:50%; text-align:left; vertical-align:top;">${tgl}<br>Wali Kelas,<br><br><br><br><b><u>${wali.nama}</u></b><br>${wali.nip}</td>
             </tr>
           </table>
         </div>`;
@@ -2817,7 +2826,7 @@
           <table class="leger-signature" style="width:100%; border:none; margin-top:13px; font-size:8pt;">
             <tr>
               <td class="kepala-signature" style="width:50%; text-align:left; vertical-align:top;">Mengetahui,<br>Kepala Sekolah,<br><br><br><br><b><u>${p.Kepala_Sekolah || '........................................'}</u></b><br>${p.NIP_Kepsek && p.NIP_Kepsek !== '-' ? `NIP. ${p.NIP_Kepsek}` : ''}</td>
-              <td style="width:50%; text-align:left; vertical-align:top;">${tgl}<br>Wali Kelas,<br><br><br><br><b><u>${wali.nama}</u></b><br>${wali.nip}</td>
+              <td class="wali-signature" style="width:50%; text-align:left; vertical-align:top;">${tgl}<br>Wali Kelas,<br><br><br><br><b><u>${wali.nama}</u></b><br>${wali.nip}</td>
             </tr>
           </table>
         </div>`;
