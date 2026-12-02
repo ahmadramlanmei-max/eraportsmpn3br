@@ -3020,7 +3020,7 @@
           <tbody class="raport-print-shell-body">
             <tr><td style="border:0; padding:0; vertical-align:top;">
         <div style="width:194mm; max-width:194mm; margin:0 auto; padding:0; box-sizing:border-box; position:relative;">
-          <div style="position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:92mm; height:92mm; z-index:0; opacity:0.075; pointer-events:none; display:flex; align-items:center; justify-content:center;">
+          <div style="position:absolute; left:50%; top:70mm; transform:translateX(-50%); width:92mm; height:92mm; z-index:0; opacity:0.075; pointer-events:none; display:flex; align-items:center; justify-content:center;">
             <img src="${logoUrl}" alt="" style="width:92mm; height:92mm; object-fit:contain; display:block;" onerror="this.style.display='none';">
           </div>
           <div style="position:relative; z-index:1;">
@@ -3144,23 +3144,67 @@
       // Aturan halaman ditambahkan khusus saat cetak rapor agar sampul dan leger tidak berubah.
       const styleRaporPage = document.createElement('style');
       styleRaporPage.id = 'style-rapor-repeat-page';
+      // Hindari style cetak ganda jika pengguna menekan tombol cetak berulang kali.
+      const styleLama = document.getElementById('style-rapor-repeat-page');
+      if (styleLama) styleLama.remove();
+
       styleRaporPage.textContent = `
         @media print {
           @page { size: A4 portrait; margin: 8mm !important; }
-          /* Repeat header memakai THEAD tabel luar, mekanisme yang didukung Chrome saat mencetak tabel multi-halaman. */
+
+          html, body {
+            width: auto !important;
+            min-width: 0 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: #fff !important;
+            overflow: visible !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          body > :not(#print-area) { display: none !important; }
+
+          #print-area.raport-repeat-print {
+            display: block !important;
+            visibility: visible !important;
+            position: static !important;
+            width: 194mm !important;
+            min-width: 0 !important;
+            max-width: 194mm !important;
+            margin: 0 auto !important;
+            padding: 0 !important;
+            overflow: visible !important;
+            background: #fff !important;
+            color: #000 !important;
+            font-family: 'Times New Roman', Times, serif !important;
+            font-size: 10pt !important;
+            line-height: 1.25 !important;
+            box-sizing: border-box !important;
+          }
+
+          #print-area.raport-repeat-print *,
+          #print-area.raport-repeat-print *::before,
+          #print-area.raport-repeat-print *::after { box-sizing: border-box !important; }
+
+          /* Tabel luar menjaga kop identitas berulang pada halaman berikutnya. */
           #print-area.raport-repeat-print .raport-print-shell {
             display: table !important;
             width: 194mm !important;
             min-width: 194mm !important;
             max-width: 194mm !important;
-            border-collapse: collapse !important;
-            table-layout: fixed !important;
             margin: 0 auto !important;
+            border: 0 !important;
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+            table-layout: fixed !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
           }
-          #print-area.raport-repeat-print .raport-print-shell thead {
+          #print-area.raport-repeat-print .raport-print-shell > thead {
             display: table-header-group !important;
           }
-          #print-area.raport-repeat-print .raport-print-shell tbody {
+          #print-area.raport-repeat-print .raport-print-shell > tbody {
             display: table-row-group !important;
           }
           #print-area.raport-repeat-print .raport-print-shell > thead > tr,
@@ -3174,61 +3218,202 @@
             padding: 0 !important;
             vertical-align: top !important;
           }
+
+          /* Kop tetap satu spasi dari bagian A dan lebar identitas konsisten. */
           #print-area.raport-repeat-print .raport-running-header {
             position: static !important;
-            top: auto !important;
-            left: auto !important;
-            right: auto !important;
-            width: 194mm !important;
-            max-width: 194mm !important;
-            margin: 0 0 4mm 0 !important;
-            padding: 0 0 2mm 0 !important;
-            background: #fff !important;
-            color: #000 !important;
-            font-family: 'Times New Roman', Times, serif !important;
-            z-index: auto !important;
-          }
-          #print-area.raport-repeat-print .raport-running-header h1 {
-            text-align: center !important;
-            margin: 0 0 3mm 0 !important;
-            font-size: 11pt !important;
-            font-weight: bold !important;
-            line-height: 1.2 !important;
-          }
-          #print-area.raport-repeat-print .raport-running-header table {
             width: 194mm !important;
             min-width: 194mm !important;
             max-width: 194mm !important;
             margin: 0 !important;
-            font-size: 8.5pt !important;
+            padding: 0 !important;
+            background: #fff !important;
+            color: #000 !important;
+            font-family: 'Times New Roman', Times, serif !important;
+          }
+          #print-area.raport-repeat-print .raport-running-header h1 {
+            margin: 0 0 3mm 0 !important;
+            font-size: 11pt !important;
+            font-weight: bold !important;
             line-height: 1.2 !important;
+            text-align: center !important;
+          }
+          #print-area.raport-repeat-print .raport-running-header table {
+            display: table !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
+            margin: 0 !important;
+            border: 0 !important;
+            border-bottom: 2px solid #000 !important;
             border-collapse: collapse !important;
             table-layout: fixed !important;
+            font-size: 8.5pt !important;
+            line-height: 1.15 !important;
           }
           #print-area.raport-repeat-print .raport-running-header td {
             border: 0 !important;
             padding: 1px 2px !important;
             vertical-align: top !important;
+            overflow-wrap: break-word !important;
           }
-          #print-area.raport-repeat-print .raport-header-spacer { display:none !important; }
-          #print-area.raport-repeat-print .raport-table thead { display: table-header-group !important; }
-          #print-area.raport-repeat-print .raport-table tfoot { display: table-footer-group !important; }
+
+          /* Jaga judul bagian tetap dekat dengan tabel, tetapi tidak menempel kop. */
+          #print-area.raport-repeat-print .raport-print-shell-body h3:first-child {
+            margin-top: 5mm !important;
+          }
+          #print-area.raport-repeat-print h1,
+          #print-area.raport-repeat-print h2,
+          #print-area.raport-repeat-print h3,
+          #print-area.raport-repeat-print h4 {
+            page-break-after: avoid !important;
+            break-after: avoid-page !important;
+          }
+
+          #print-area.raport-repeat-print table {
+            border-collapse: collapse !important;
+            border-spacing: 0 !important;
+          }
+          #print-area.raport-repeat-print .raport-table {
+            display: table !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
+            margin: 0 0 5mm 0 !important;
+            table-layout: fixed !important;
+            font-size: 9.5pt !important;
+            page-break-inside: auto !important;
+            break-inside: auto !important;
+          }
+          #print-area.raport-repeat-print .raport-table thead {
+            display: table-header-group !important;
+          }
+          #print-area.raport-repeat-print .raport-table tfoot {
+            display: table-footer-group !important;
+          }
+          #print-area.raport-repeat-print .raport-table tr {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+          #print-area.raport-repeat-print .raport-table th,
+          #print-area.raport-repeat-print .raport-table td {
+            border: 1px solid #000 !important;
+            padding: 4px 5px !important;
+            vertical-align: top !important;
+            overflow-wrap: anywhere !important;
+            word-break: normal !important;
+          }
+          #print-area.raport-repeat-print .raport-table th {
+            background: #f3f4f6 !important;
+            color: #000 !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+          }
+
+          /* Kolom D/E tidak dipaksa selebar satu halaman. */
+          #print-area.raport-repeat-print div[style*="display: flex"] {
+            display: flex !important;
+            width: 194mm !important;
+            max-width: 194mm !important;
+            gap: 4mm !important;
+            justify-content: space-between !important;
+            align-items: flex-start !important;
+            overflow: visible !important;
+          }
+          #print-area.raport-repeat-print div[style*="display: flex"] > div {
+            width: 50% !important;
+            min-width: 0 !important;
+            max-width: 50% !important;
+            flex: 1 1 0 !important;
+          }
+          #print-area.raport-repeat-print div[style*="display: flex"] > div > table {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            table-layout: fixed !important;
+          }
+
+          #print-area.raport-repeat-print .raport-running-header table,
+          #print-area.raport-repeat-print .raport-table,
+          #print-area.raport-repeat-print .raport-print-shell {
+            page-break-before: auto !important;
+          }
+          #print-area.raport-repeat-print img {
+            max-width: 100% !important;
+            print-color-adjust: exact !important;
+            -webkit-print-color-adjust: exact !important;
+          }
+          #print-area.raport-repeat-print,
+          #print-area.raport-repeat-print > div {
+            overflow: visible !important;
+          }
+        }
+
+        /* Tampilan layar hanya untuk pratinjau; ukuran fisik tetap ditentukan saat print. */
+        @media screen {
+          #print-area.raport-repeat-print {
+            width: min(194mm, calc(100vw - 24px)) !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            margin: 12px auto !important;
+            background: #fff !important;
+          }
         }
       `;
       document.head.appendChild(styleRaporPage);
       pa.innerHTML = printHTML;
       pa.classList.add('raport-repeat-print');
       pa.classList.remove('hidden');
-      setTimeout(() => {
-        window.print();
-        setTimeout(() => {
-          pa.classList.add('hidden');
-          pa.classList.remove('raport-repeat-print');
-          pa.innerHTML = '';
-          const styleLama = document.getElementById('style-rapor-repeat-page');
-          if (styleLama) styleLama.remove();
-        }, 3000);
-      }, 500);
+
+      // Bersihkan hanya setelah dialog cetak ditutup/dibatalkan.
+      let prosesCetakSelesai = false;
+      let timerPembersihan = null;
+      const bersihkanAreaCetak = () => {
+        if (prosesCetakSelesai) return;
+        prosesCetakSelesai = true;
+        if (timerPembersihan) clearTimeout(timerPembersihan);
+        window.removeEventListener('afterprint', bersihkanAreaCetak);
+        pa.classList.add('hidden');
+        pa.classList.remove('raport-repeat-print');
+        pa.innerHTML = '';
+        const styleAktif = document.getElementById('style-rapor-repeat-page');
+        if (styleAktif) styleAktif.remove();
+      };
+      window.addEventListener('afterprint', bersihkanAreaCetak, { once: true });
+
+      // Tunggu font dan gambar (termasuk logo) agar tidak hilang pada hasil PDF.
+      const tungguAsetCetak = async () => {
+        try {
+          if (document.fonts && document.fonts.ready) await document.fonts.ready;
+          const gambar = Array.from(pa.querySelectorAll('img'));
+          await Promise.all(gambar.map(img => {
+            if (img.complete) {
+              if (img.naturalWidth > 0) return Promise.resolve();
+              return Promise.resolve();
+            }
+            return new Promise(resolve => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+              setTimeout(resolve, 4000);
+            });
+          }));
+        } catch (e) {
+          console.warn('Sebagian aset rapor tidak dapat ditunggu:', e);
+        }
+        // Dua frame memberi kesempatan browser menyelesaikan layout sebelum membuka dialog.
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          try {
+            window.print();
+            // Fallback untuk browser yang tidak mengirim event afterprint.
+            timerPembersihan = setTimeout(bersihkanAreaCetak, 120000);
+          } catch (err) {
+            bersihkanAreaCetak();
+            console.error('Dialog cetak tidak dapat dibuka:', err);
+            alert('Dialog cetak tidak dapat dibuka. Silakan coba kembali melalui browser.');
+          }
+        }));
+      };
+      tungguAsetCetak();
     }
   </script>
 </body>
