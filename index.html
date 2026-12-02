@@ -2915,18 +2915,6 @@
     }
 
     function cetakRaport(nisn) {
-      // Pilihan ukuran kertas hanya berlaku untuk cetak rapor ini.
-      // Legal menggunakan ukuran 8,5 x 14 inci (215,9 x 355,6 mm).
-      const pilihanKertas = window.prompt(
-        'Pilih ukuran kertas untuk cetak rapor:\\n1 = A4\\n2 = Legal (8,5 x 14 inci)',
-        '1'
-      );
-      if (pilihanKertas === null) return;
-      const pilihanNormal = String(pilihanKertas).trim().toLowerCase();
-      const ukuranLegal = ['2', 'legal', 'f4'].includes(pilihanNormal);
-      const ukuranHalaman = ukuranLegal ? '8.5in 14in' : 'A4 portrait';
-      const lebarCetak = ukuranLegal ? 199.9 : 194; // lebar kertas dikurangi margin kiri-kanan 8 mm
-
       const s = state.db.siswa.find(x => normalisasiNISN(x.NISN) === normalisasiNISN(nisn)), kls = state.db.kelas.find(x => x.ID_Kelas == s.ID_Kelas) || {}, p = state.db.pengaturan || {};
       
       let wkUsername = kls.Wali_Kelas_Username || '';
@@ -3162,7 +3150,7 @@
 
       styleRaporPage.textContent = `
         @media print {
-          @page { size: ${ukuranHalaman}; margin: 8mm !important; }
+          @page { size: A4 portrait; margin: 8mm !important; }
 
           html, body {
             width: auto !important;
@@ -3181,9 +3169,9 @@
             display: block !important;
             visibility: visible !important;
             position: static !important;
-            width: ${lebarCetak}mm !important;
+            width: 194mm !important;
             min-width: 0 !important;
-            max-width: ${lebarCetak}mm !important;
+            max-width: 194mm !important;
             margin: 0 auto !important;
             padding: 0 !important;
             overflow: visible !important;
@@ -3221,9 +3209,9 @@
           /* Tabel luar menjaga kop identitas berulang pada halaman berikutnya. */
           #print-area.raport-repeat-print .raport-print-shell {
             display: table !important;
-            width: ${lebarCetak}mm !important;
-            min-width: ${lebarCetak}mm !important;
-            max-width: ${lebarCetak}mm !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
             margin: 0 auto !important;
             border: 0 !important;
             border-collapse: collapse !important;
@@ -3253,9 +3241,9 @@
           /* Kop tetap satu spasi dari bagian A dan lebar identitas konsisten. */
           #print-area.raport-repeat-print .raport-running-header {
             position: static !important;
-            width: ${lebarCetak}mm !important;
-            min-width: ${lebarCetak}mm !important;
-            max-width: ${lebarCetak}mm !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
             margin: 0 !important;
             padding: 0 !important;
             background: #fff !important;
@@ -3271,9 +3259,9 @@
           }
           #print-area.raport-repeat-print .raport-running-header table {
             display: table !important;
-            width: ${lebarCetak}mm !important;
-            min-width: ${lebarCetak}mm !important;
-            max-width: ${lebarCetak}mm !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
             margin: 0 !important;
             border: 0 !important;
             border-bottom: 2px solid #000 !important;
@@ -3307,9 +3295,9 @@
           }
           #print-area.raport-repeat-print .raport-table {
             display: table !important;
-            width: ${lebarCetak}mm !important;
-            min-width: ${lebarCetak}mm !important;
-            max-width: ${lebarCetak}mm !important;
+            width: 194mm !important;
+            min-width: 194mm !important;
+            max-width: 194mm !important;
             margin: 0 0 5mm 0 !important;
             table-layout: fixed !important;
             font-size: 9.5pt !important;
@@ -3344,8 +3332,8 @@
           /* Kolom D/E tidak dipaksa selebar satu halaman. */
           #print-area.raport-repeat-print div[style*="display: flex"] {
             display: flex !important;
-            width: ${lebarCetak}mm !important;
-            max-width: ${lebarCetak}mm !important;
+            width: 194mm !important;
+            max-width: 194mm !important;
             gap: 4mm !important;
             justify-content: space-between !important;
             align-items: flex-start !important;
@@ -3383,7 +3371,7 @@
         /* Tampilan layar hanya untuk pratinjau; ukuran fisik tetap ditentukan saat print. */
         @media screen {
           #print-area.raport-repeat-print {
-            width: min(${lebarCetak}mm, calc(100vw - 24px)) !important;
+            width: min(194mm, calc(100vw - 24px)) !important;
             min-width: 0 !important;
             max-width: 100% !important;
             margin: 12px auto !important;
