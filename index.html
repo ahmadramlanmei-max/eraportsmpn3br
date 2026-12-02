@@ -3020,7 +3020,7 @@
           <tbody class="raport-print-shell-body">
             <tr><td style="border:0; padding:0; vertical-align:top;">
         <div style="width:194mm; max-width:194mm; margin:0 auto; padding:0; box-sizing:border-box; position:relative;">
-          <div style="position:absolute; left:50%; top:70mm; transform:translateX(-50%); width:92mm; height:92mm; z-index:0; opacity:0.075; pointer-events:none; display:flex; align-items:center; justify-content:center;">
+          <div class="raport-watermark" style="position:fixed; left:50%; top:50%; transform:translate(-50%, -50%); width:92mm; height:92mm; z-index:0; opacity:0.075; pointer-events:none; display:flex; align-items:center; justify-content:center;">
             <img src="${logoUrl}" alt="" style="width:92mm; height:92mm; object-fit:contain; display:block;" onerror="this.style.display='none';">
           </div>
           <div style="position:relative; z-index:1;">
@@ -3186,6 +3186,25 @@
           #print-area.raport-repeat-print *,
           #print-area.raport-repeat-print *::before,
           #print-area.raport-repeat-print *::after { box-sizing: border-box !important; }
+
+          /* Watermark memakai posisi fixed agar dicetak ulang pada setiap halaman. */
+          #print-area.raport-repeat-print .raport-watermark {
+            position: fixed !important;
+            left: 50% !important;
+            top: 50% !important;
+            transform: translate(-50%, -50%) !important;
+            width: 92mm !important;
+            height: 92mm !important;
+            opacity: 0.075 !important;
+            z-index: 0 !important;
+            pointer-events: none !important;
+          }
+          #print-area.raport-repeat-print .raport-watermark img {
+            width: 92mm !important;
+            height: 92mm !important;
+            max-width: none !important;
+            object-fit: contain !important;
+          }
 
           /* Tabel luar menjaga kop identitas berulang pada halaman berikutnya. */
           #print-area.raport-repeat-print .raport-print-shell {
