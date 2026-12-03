@@ -2038,8 +2038,8 @@
                 ${opsiKelasFilter}
               </select>
             </div>
-            <div class="flex-1 min-w-[200px]"><label class="font-bold text-slate-700 block mb-1.5">Dimensi P5:</label><input type="text" id="input-dimensi" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Cth: Gotong Royong"></div>
-            <div class="flex-1 min-w-[250px]"><label class="font-bold text-slate-700 block mb-1.5">Tema Projek:</label><input type="text" id="input-tema" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Cth: Gaya Hidup Berkelanjutan"></div>
+            <div class="flex-1 min-w-[200px]"><label class="font-bold text-slate-700 block mb-1.5">Dimensi P5:</label><input type="text" id="input-dimensi" list="daftar-dimensi-p5" onchange="muatNilaiKokoForm()" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Pilih atau ketik dimensi..."><datalist id="daftar-dimensi-p5"></datalist></div>
+            <div class="flex-1 min-w-[250px]"><label class="font-bold text-slate-700 block mb-1.5">Tema Projek:</label><input type="text" id="input-tema" list="daftar-tema-p5" onchange="muatNilaiKokoForm()" class="w-full border border-slate-300 rounded-lg px-3 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Pilih atau ketik tema..."><datalist id="daftar-tema-p5"></datalist></div>
           </div>
           <div class="overflow-x-auto">
              <table class="w-full text-sm text-left">
@@ -2083,7 +2083,7 @@
                 ${opsiKelasFilter}
               </select>
             </div>
-            <div class="flex-2 min-w-[300px]"><label class="font-bold text-slate-700 block mb-1.5">Nama Ekstrakurikuler:</label><input type="text" id="input-ekskul" class="w-full border border-slate-300 rounded-lg px-4 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Cth: Pramuka, Futsal, Paskibra"></div>
+            <div class="flex-2 min-w-[300px]"><label class="font-bold text-slate-700 block mb-1.5">Nama Ekstrakurikuler:</label><input type="text" id="input-ekskul" list="daftar-nama-ekskul" onchange="muatNilaiEkstraForm()" class="w-full border border-slate-300 rounded-lg px-4 py-2 focus:border-blue-500 outline-none shadow-sm font-medium" placeholder="Pilih atau ketik nama ekstrakurikuler..."><datalist id="daftar-nama-ekskul"></datalist></div>
           </div>
           <div class="overflow-x-auto">
              <table class="w-full text-sm text-left">
@@ -2104,6 +2104,9 @@
              <button onclick="simpanNilai('Ekstra')" class="bg-blue-600 text-white px-6 py-2.5 rounded-xl font-bold shadow-md hover:bg-blue-700 transition-all transform hover:-translate-y-0.5"><i class="fas fa-save mr-2"></i>Simpan Ekstrakurikuler</button>
           </div>`;
       }
+      // Isi pilihan dari data periode aktif setelah form selesai dirender.
+      if (type === 'koko') muatNilaiKokoForm();
+      if (type === 'ekstra') muatNilaiEkstraForm();
     }
 
     function filterKelasNilai(kelasVal) {
@@ -2153,6 +2156,106 @@
       if(tpTercapai) document.querySelectorAll('.val-tercapai').forEach(el => el.value = tpTercapai);
       if(tpPerlu) document.querySelectorAll('.val-perlu').forEach(el => el.value = tpPerlu);
       showToast("Tujuan Pembelajaran berhasil diterapkan.");
+    }
+
+    // ============================================================
+    // MEMUAT NILAI KOKURIKULER & EKSTRAKURIKULER YANG SUDAH TERSIMPAN
+    // Datalist tetap mengizinkan wali kelas mengetik kegiatan/dimensi baru.
+    // ============================================================
+    function escapeAtributNilaiForm(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function nilaiUnikUntukDatalist(data, field) {
+      const hasil = [], seen = new Set();
+      (data || []).forEach(item => {
+        const v = String(item && item[field] != null ? item[field] : '').trim();
+        const key = v.toLocaleLowerCase();
+        if (v && !seen.has(key)) { seen.add(key); hasil.push(v); }
+      });
+      return hasil.sort((a,b) => a.localeCompare(b, 'id'));
+    }
+
+    function isiDatalistNilaiForm(id, values) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = (values || []).map(v => `<option value="${escapeAtributNilaiForm(v)}"></option>`).join('');
+    }
+
+    function nilaiSesuaiPeriodeNilaiForm(item) {
+      return (String(item.Tahun_Ajaran || '') === String(state.filter.ta || '') || !item.Tahun_Ajaran) &&
+             (String(item.Semester || '') === String(state.filter.sm || '') || !item.Semester);
+    }
+
+    function cariNilaiKegiatanSiswa(data, nisn, tambahan) {
+      const target = normalisasiNISN(nisn);
+      const cocok = (data || []).filter(item =>
+        normalisasiNISN(item.NISN) === target && nilaiSesuaiPeriodeNilaiForm(item) &&
+        Object.keys(tambahan).every(k => String(item[k] || '').trim().toLocaleLowerCase() === String(tambahan[k] || '').trim().toLocaleLowerCase())
+      );
+      // Jika ada data ganda, gunakan catatan terakhir yang tersedia.
+      return cocok.length ? cocok[cocok.length - 1] : null;
+    }
+
+    function setSelectNilaiForm(select, value) {
+      if (!select) return;
+      const v = String(value == null ? '' : value);
+      if (v && !Array.from(select.options).some(o => o.value === v)) {
+        const opt = document.createElement('option');
+        opt.value = v; opt.textContent = v; select.appendChild(opt);
+      }
+      if (v) select.value = v;
+    }
+
+    function muatNilaiKokoForm() {
+      const dimensiEl = document.getElementById('input-dimensi');
+      const temaEl = document.getElementById('input-tema');
+      const dimensi = dimensiEl ? dimensiEl.value.trim() : '';
+      const tema = temaEl ? temaEl.value.trim() : '';
+      const semua = (state.db.nilaiKoko || []).filter(nilaiSesuaiPeriodeNilaiForm);
+      isiDatalistNilaiForm('daftar-dimensi-p5', nilaiUnikUntukDatalist(semua, 'Dimensi_P5'));
+      const temaTersedia = semua.filter(x => !dimensi || String(x.Dimensi_P5 || '').trim().toLocaleLowerCase() === dimensi.toLocaleLowerCase());
+      isiDatalistNilaiForm('daftar-tema-p5', nilaiUnikUntukDatalist(temaTersedia, 'Tema_Projek'));
+
+      if (!dimensi || !tema) return;
+      document.querySelectorAll('#tbl-nilai-koko tr[data-nisn]').forEach(tr => {
+        const rec = cariNilaiKegiatanSiswa(state.db.nilaiKoko, tr.getAttribute('data-nisn'), {
+          Dimensi_P5: dimensi, Tema_Projek: tema
+        });
+        const capaian = tr.querySelector('.val-capaian');
+        const deskripsi = tr.querySelector('.val-desc');
+        if (rec) {
+          setSelectNilaiForm(capaian, rec.Capaian || '');
+          if (deskripsi) deskripsi.value = rec.Deskripsi || '';
+        } else {
+          if (capaian) capaian.value = 'Mahir';
+          if (deskripsi) deskripsi.value = '';
+        }
+      });
+    }
+
+    function muatNilaiEkstraForm() {
+      const namaEl = document.getElementById('input-ekskul');
+      const nama = namaEl ? namaEl.value.trim() : '';
+      const semua = (state.db.nilaiEkstra || []).filter(nilaiSesuaiPeriodeNilaiForm);
+      isiDatalistNilaiForm('daftar-nama-ekskul', nilaiUnikUntukDatalist(semua, 'Nama_Ekskul'));
+      if (!nama) return;
+      document.querySelectorAll('#tbl-nilai-ekstra tr[data-nisn]').forEach(tr => {
+        const rec = cariNilaiKegiatanSiswa(state.db.nilaiEkstra, tr.getAttribute('data-nisn'), {
+          Nama_Ekskul: nama
+        });
+        const predikat = tr.querySelector('.val-predikat');
+        const deskripsi = tr.querySelector('.val-desc');
+        if (rec) {
+          setSelectNilaiForm(predikat, rec.Predikat || '');
+          if (deskripsi) deskripsi.value = rec.Deskripsi || '';
+        } else {
+          if (predikat) predikat.value = 'Baik';
+          if (deskripsi) deskripsi.value = '';
+        }
+      });
     }
 
     function simpanNilai(tipe) {
